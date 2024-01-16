@@ -15,6 +15,7 @@ def hello():
 # from .accounts import urls
 # from .items import urls
 from .src.Routes.Test import TestRoute
+from .src.Routes.Config import ConfigRoutes
 
 # ----------------------------------------------- #
 

@@ -63,6 +63,7 @@ export default {
     transitions: {
       fast: "all .15s ease-in-out",
       normal: "all .3s ease-in-out",
+      slow: "all .45s ease-in-out",
     },
     spacing: {
       stack_quarck: "0.25rem",

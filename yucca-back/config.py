@@ -2,6 +2,7 @@ import os
 
 class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER")
 
 class DevelopmentConfig(Config):
     DEVELOPMENT = True

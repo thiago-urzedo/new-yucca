@@ -41,9 +41,11 @@ const buttonTypeStyles = {
     border-radius: ${theme.borderRadius.mn};
     cursor: pointer;
     &:hover {
-      background-color: ${theme.colors.brand_primary_dark};  
-      border: none;  
-      box-shadow: none;  
+      ${!props.disabled && `
+        background-color: ${theme.colors.brand_primary_dark};  
+        border: none;  
+        box-shadow: none;  
+      `} 
     }
     &:focus {
       border: 2px solid ${theme.colors.brand_primary_darkest};    
