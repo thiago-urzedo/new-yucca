@@ -6,7 +6,7 @@ from simplemma import lemmatize
 import tempfile
 import shutil
 import os
-import json
+from zipfile import ZipFile
 
 ALLOWED_EXTENSIONS = {'pdf'}
 
@@ -26,6 +26,16 @@ def createTempDir(temp_sufix):
 
 def removeTempDir(dir):
     shutil.rmtree(dir)
+
+def createZipFile(files_to_zip, zip_name) -> bool:
+    with ZipFile(zip_name, 'w') as zip_object:
+        for file in files_to_zip:
+            zip_object.write(file, os.path.basename(file))
+    
+    if os.path.exists(zip_name):
+        return True
+    else:
+        return False
 
 def allowed_file(filename):
     return '.' in filename and \

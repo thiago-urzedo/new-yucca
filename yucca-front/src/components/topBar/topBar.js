@@ -6,7 +6,7 @@ export function TopBar() {
 
     return (
         <TopBarContainer>
-            <img src="/assets/images/logo.png" alt="image" onClick={navigate("")}/>
+            <img src="/assets/images/logo.png" alt="image" onClick={() => navigate("/")}/>
         </TopBarContainer>
     )
 }

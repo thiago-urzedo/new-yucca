@@ -16,6 +16,7 @@ def hello():
 # from .items import urls
 from .src.Routes.Test import TestRoute
 from .src.Routes.Config import ConfigRoutes
+from .src.Routes.Crawler import CrawlerRoutes
 
 # ----------------------------------------------- #
 
