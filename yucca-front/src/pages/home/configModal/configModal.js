@@ -83,12 +83,14 @@ export default function ConfigModal( { openModal = false, setOpenModal } ) {
                         setValue={setMaxSeeds}
                         label="Máximo de páginas semente"
                         type="number"
+                        min="1"
                     />
                     <Input 
                         value={maxPages}
                         setValue={setMaxPages}
                         label="Máximo de páginas visitadas"
                         type="number"
+                        min="1"
                     />
                 </InputsGroup>
                 <InputsGroup style={{marginBottom: "-1rem"}}><span className="subtitle">Pesos</span></InputsGroup>
@@ -98,12 +100,18 @@ export default function ConfigModal( { openModal = false, setOpenModal } ) {
                         setValue={setGenreWeight}
                         label="Gênero"
                         type="number"
+                        step="0.1"
+                        min='0'
+                        max='1'
                     />
                     <Input 
                         value={contentWeight}
                         setValue={setContentWeight}
                         label="Conteúdo"
                         type="number"
+                        step="0.1"
+                        min='0'
+                        max='1'
                     />
                 </InputsGroup>
                 <InputsGroup>
@@ -112,12 +120,18 @@ export default function ConfigModal( { openModal = false, setOpenModal } ) {
                         setValue={setUrlWeight}
                         label="URL"
                         type="number"
+                        step="0.1"
+                        min='0'
+                        max='1'
                     />
                     <Input 
                         value={genreContentWeight}
                         setValue={setGenreContentWeight}
                         label="Gênero/Conteúdo"
                         type="number"
+                        step="0.1"
+                        min='0'
+                        max='1'
                     />
                 </InputsGroup>
                 <InputsGroup style={{marginBottom: "-1rem"}}><span className="subtitle">Heurística do limite de similaridade</span></InputsGroup>

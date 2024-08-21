@@ -1,12 +1,19 @@
 from random import randrange
 from duckduckgo_search import DDGS
 import yagooglesearch
-import time
+import time, requests, re
+from bs4 import BeautifulSoup
+from urllib.parse import unquote
+from ...Controllers.Crawler.Frontier import Frontier
+from ...Controllers.Crawler.Frontier import Page
 
 class Crawler:
 
     def __init__(
-            self, 
+            self,
+            genre_terms,
+            content_terms,
+            custom_similarity = 0,
             max_seed_pages = 100, 
             max_visited_pages = 5, 
             genre_weight = 0.7, 
@@ -14,8 +21,12 @@ class Crawler:
             url_weight = 0.5, 
             genre_content_weight = 0.5, 
             expand_terms = True, 
-            heuristic = 'kmeans') -> None:
+            heuristic = 'kmeans',
+            useProxy = False) -> None:
         
+        self.genre_terms = genre_terms
+        self.content_terms = content_terms
+        self.similarity = custom_similarity
         self.max_seed_pages = max_seed_pages
         self.max_visited_pages = max_visited_pages
         self.genre_weight = genre_weight
@@ -24,52 +35,96 @@ class Crawler:
         self.genre_content_weight = genre_content_weight
         self.expand_terms = expand_terms
         self.heuristic = heuristic
+        self.use_proxy = useProxy
+        self.frontier = Frontier()
 
-    def google_search(self, genres, contents):
+    def collect(self):
+        collection = self.generateSeedPages(self.genre_terms, self.content_terms)
+        return collection
+    
+    def addSeedUrls(self, urls):
+        for url in urls:
+            page = Page(url, 1.0)
+            self.frontier.addPage(page)
+    
+    def generateSeedPages(self, contents, genres):
+        if len(contents) > 0 and len(genres) > 0:
+            # TODO - Create method getQuery based on heuristics
+            # using unionFirst heuristic
+            query = genres[0] + ' ' + contents[0]
+            #urls = self.duckduckgo_serach(query)
+            urls = self.simpleDDGSearch(query)
+
+            for url in urls:
+                page = Page(url, 1.0)
+                self.frontier.addPage(page)
+            
+            return urls
+
+    def simpleDDGSearch(self, query):
+        headers = {
+            'User-agent': "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19582"
+        }
+        params = {
+            "q": query,
+        }
+
+        html = requests.get('https://html.duckduckgo.com/html', headers=headers, params=params)
+        soup = BeautifulSoup(html.text, 'lxml')
+
+        urls = []
+
+        for result in soup.select('.result__body'):
+            title = result.select_one('.result__a').text
+            try:
+                url = result.select_one('.result__snippet')['href'].replace('//', '')
+                url = self.parseUrl(url)
+                urls.append(url)
+                print(url)
+            except: 
+                url = None
+            
+            #snippet = result.select_one('.result__snippet').text
+            #print(f"{title}\n{url}\n{snippet}\n")
+        
+        return urls
+
+    def google_search(self, query):
         
         proxy = self.get_socks_proxy()
-        print(proxy)
 
         result = []
 
-        for genre in genres:
-            for content in contents:
-                query = f"{genre} {content}"
+        client = yagooglesearch.SearchClient(
+            query,
+            tbs="li:1",
+            max_search_result_urls_to_return=self.max_visited_pages,
+            http_429_cool_off_time_in_minutes=45,
+            http_429_cool_off_factor=1.5,
+            proxy=proxy,
+            verbosity=5,
+            verbose_output=True,  # False (only URLs) or True (rank, title, description, and URL)
+            yagooglesearch_manages_http_429s=False,
+        )
 
-                client = yagooglesearch.SearchClient(
-                    query,
-                    tbs="li:1",
-                    max_search_result_urls_to_return=self.max_visited_pages,
-                    http_429_cool_off_time_in_minutes=45,
-                    http_429_cool_off_factor=1.5,
-                    proxy=proxy,
-                    verbosity=5,
-                    verbose_output=True,  # False (only URLs) or True (rank, title, description, and URL)
-                    yagooglesearch_manages_http_429s=False,
-                )
+        client.assign_random_user_agent()
+        urls = client.search()
 
-                client.assign_random_user_agent()
-                urls = client.search()
-
-                result.append(urls)
+        result.append(urls)
 
         return result
     
-    def duckduckgo_serach(self, genres, contents):
-        proxy = self.get_socks_proxy()
-        print(proxy)
-
+    def duckduckgo_serach(self, query):
+        proxy = ""
         result = []
 
-        for genre in genres:
-            for content in contents:
-                query = f"{genre} {content}"
+        if self.use_proxy:
+            proxy = self.get_socks_proxy()
 
-                with DDGS(proxies=proxy, timeout=20) as ddgs:
-                    for r in ddgs.text(query, max_results=self.max_visited_pages, region="br-pt"):
-                        result.append(r['href'])
-                        time.sleep(2)
-                        
+        with DDGS(proxy=proxy, timeout=20) as ddgs:
+            for r in ddgs.text(query, max_results=10, region="br-pt"):
+                result.append(r['href'])
+                time.sleep(1)
 
         return result
 
@@ -79,4 +134,12 @@ class Crawler:
         
         return proxy
 
+    def parseUrl(self, url):
+        decoded = unquote(url)
+        
+        find = re.findall("http[^&]+", decoded)
+        if len(find) > 0:
+            return find[0]
+        
+        return decoded
 

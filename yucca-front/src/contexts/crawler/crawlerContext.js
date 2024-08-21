@@ -15,10 +15,12 @@ export const useCrawlerStore = create((set) => {
                 expandTerms: true,
                 heuristic: '',
             },
+            seedUrls: [],
             terms: {
                 content: [],
                 genre: []
-            }
+            },
+            similarity: 0
         },
         actions: {
             postSendConfigAndTerms: async (formData) => {
@@ -30,7 +32,9 @@ export const useCrawlerStore = create((set) => {
                         data: {
                             collection: response.data.collection,
                             config: response.data.config,
-                            terms: response.data.terms
+                            seedUrls: response.data.seeds_urls,
+                            terms: response.data.terms,
+                            similarity: response.data.similarity
                         }
                     }));
 

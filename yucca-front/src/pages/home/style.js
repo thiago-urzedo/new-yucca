@@ -18,7 +18,6 @@ export const InputsContainer = styled.div`
     flex-wrap: wrap;
     justify-content: center;
     gap: 3rem;
-    margin-bottom: 2rem;
 
     .MuiSwitch-switchBase ~ .MuiSwitch-track {
         background-color: ${theme.colors.status_disabled};
@@ -48,6 +47,7 @@ export const ConfigContainer = styled.div`
     .info {
         display: flex;
         justify-content: space-between;
+        margin-bottom: 1rem;
 
         & > p {
             font-size: ${theme.fontSize.xxxs}
@@ -226,4 +226,12 @@ export const Divider = styled.div`
     height: 0.0625rem;
     margin-top: 2rem;
     background: ${theme.colors.neutral_ligth};
+`
+export const OptionsContainer = styled.div`
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
 `

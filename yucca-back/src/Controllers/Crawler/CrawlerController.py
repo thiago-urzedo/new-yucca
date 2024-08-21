@@ -19,12 +19,22 @@ class CrawlerController:
                 if 'content' in json_data:
                     self.content = json_data['content']
                 else:
-                    self.content = None
+                    self.content = []
 
                 if 'genre' in json_data:
                     self.genre = json_data['genre']
                 else:
-                    self.genre = None
+                    self.genre = []
+
+                if 'seedUrls' in json_data:
+                    self.seed_urls = json_data['seedUrls']
+                else:
+                    self.seed_urls = []
+
+                if 'customSimilarity' in json_data:
+                    self.custom_similarity = json_data['customSimilarity']
+                else:
+                    self.custom_similarity = None
 
                 if 'config' in json_data:
                     self.max_seed_pages = json_data['config']['maxSeedPages']
@@ -38,17 +48,25 @@ class CrawlerController:
                 else:
                     raise Exception('Incomplete parameters [config]')
                 
-                # TODO - Passar o config para o construtor da classe
-                crawlerObj = Crawler()
-
-                # Google search
-                # Está bloqueando os requests, tor não está funcionando
-                #collection = crawlerObj.google_search(self.genre, self.content)
-                # for aux in collection:
-                #     print(aux)
+                
+                crawler = Crawler(
+                    self.genre,
+                    self.content,
+                    self.custom_similarity,
+                    self.max_seed_pages,
+                    self.max_visited_pages,
+                    self.genre_weight,
+                    self.content_weight,
+                    self.url_weight,
+                    self.genre_content_weight,
+                    self.expand_terms,
+                    self.heuristic,
+                    useProxy=True
+                )
 
                 # DuckDuckGo Search
-                collection = crawlerObj.duckduckgo_serach(self.genre, self.content)
+                # collection = crawler.duckduckgo_serach(self.genre, self.content)
+                collection = crawler.collect()
                 #collection = []
                     
                 ret = {
@@ -65,8 +83,10 @@ class CrawlerController:
                         "url_weight": self.url_weight,
                         "genre_content_weight": self.genre_content_weight,
                         "expand_terms": self.expand_terms,
-                        "heuristic": self.heuristic
-                    }
+                        "heuristic": self.heuristic,
+                    },
+                    "seeds_urls": self.seed_urls,
+                    "similarity": 0,
                 }
 
                 return ret

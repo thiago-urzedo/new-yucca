@@ -24,3 +24,13 @@ schwifty==2020.9.0
 SQLAlchemy==2.0.22
 typing_extensions==4.8.0
 Werkzeug==3.0.0
+yake
+beautifulsoup4
+nltk
+simplemma==0.8.0
+requests
+aspose-words
+pdftotext
+duckduckgo_search
+yagooglesearch
+lxml
