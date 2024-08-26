@@ -64,10 +64,10 @@ class CrawlerController:
                     useProxy=True
                 )
 
-                # DuckDuckGo Search
-                # collection = crawler.duckduckgo_serach(self.genre, self.content)
+                if self.seed_urls:
+                    crawler.addSeedUrls(self.seed_urls)
+
                 collection = crawler.collect()
-                #collection = []
                     
                 ret = {
                     "collection": collection,
@@ -86,7 +86,7 @@ class CrawlerController:
                         "heuristic": self.heuristic,
                     },
                     "seeds_urls": self.seed_urls,
-                    "similarity": 0,
+                    "similarity": crawler.similarity,
                 }
 
                 return ret

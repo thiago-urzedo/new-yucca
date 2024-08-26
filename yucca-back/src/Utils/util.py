@@ -1,4 +1,6 @@
+import re
 from flask import Request
+from urllib.parse import unquote
 
 class Util:
     @staticmethod
@@ -7,3 +9,13 @@ class Util:
             return request.environ['REMOTE_ADDR']
         else:
             return request.environ['HTTP_X_FORWARDED_FOR']
+        
+    @staticmethod
+    def parseUrl(url):
+        decoded = unquote(url)
+        
+        find = re.findall("http[^&]+", decoded)
+        if len(find) > 0:
+            return find[0]
+        
+        return decoded

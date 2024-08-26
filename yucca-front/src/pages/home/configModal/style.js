@@ -21,6 +21,8 @@ export const ModalContainer = styled.div`
     border-radius: ${theme.borderRadius.sm};
     padding: 1.5rem;
     width: 30rem;
+    max-height: 92vh;
+    overflow-x: scroll;
 `
 
 export const ModalHeader = styled.div`

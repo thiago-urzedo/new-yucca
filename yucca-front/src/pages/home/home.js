@@ -311,7 +311,7 @@ export default function Home() {
                 }
                 <InputsContainer style={ insertSeedUrls ? {marginBottom: '0'} : {}}>
                     <SelectLabel style={{marginBottom: '0'}}>
-                        <FormControlLabel control={<Switch checked={insertSeedUrls} />} label="Especificar URLs semente" onChange={() => setInsertSeedUrls(!insertSeedUrls)} style={{marginRight: "0"}} />
+                        <FormControlLabel control={<Switch checked={insertSeedUrls} />} label="Especificar páginas semente" onChange={() => setInsertSeedUrls(!insertSeedUrls)} style={{marginRight: "0"}} />
                         <BootstrapTooltip title={seedUrlsInfo} placement="top" arrow>
                             <FontAwesomeIcon icon={faCircleInfo} />
                         </BootstrapTooltip>
@@ -321,7 +321,7 @@ export default function Home() {
                     <InputsContainer>
                         <ConfigContainer>
                             <div className='info'>
-                                <span className='info-title'>URLs sementes: </span>
+                                <span className='info-title'>Páginas sementes: </span>
                             </div>
                             <div className='inputs-group'>
                                 <ul>
@@ -343,7 +343,7 @@ export default function Home() {
                                         label="" 
                                         id="seeds_urls_input"
                                         key="seeds_urls_input_1"
-                                        placeholder="Insira uma URL" 
+                                        placeholder="Insira o endereço da página" 
                                         variant="standard" 
                                         value={newSeedUrl} 
                                         onChange={(e) => setNewSeedUrl(e.target.value)} 

@@ -1,11 +1,12 @@
 from random import randrange
 from duckduckgo_search import DDGS
 import yagooglesearch
-import time, requests, re
+import time, requests
 from bs4 import BeautifulSoup
-from urllib.parse import unquote
-from ...Controllers.Crawler.Frontier import Frontier
-from ...Controllers.Crawler.Frontier import Page
+from .Frontier import Frontier
+from .Frontier import Page
+from .Similarity import Similarity
+from ...Utils.util import Util
 
 class Crawler:
 
@@ -40,7 +41,19 @@ class Crawler:
 
     def collect(self):
         collection = self.generateSeedPages(self.genre_terms, self.content_terms)
+        self.calcSimilrityThreshold()
         return collection
+    
+    def calcSimilrityThreshold(self):
+        if self.similarity != 0:
+            return
+        
+        print("aqui")
+
+        similarity = Similarity()
+        similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic)
+
+        print("aqui2")
     
     def addSeedUrls(self, urls):
         for url in urls:
@@ -49,13 +62,13 @@ class Crawler:
     
     def generateSeedPages(self, contents, genres):
         if len(contents) > 0 and len(genres) > 0:
-            # TODO - Create method getQuery based on heuristics
             # using unionFirst heuristic
             query = genres[0] + ' ' + contents[0]
-            #urls = self.duckduckgo_serach(query)
             urls = self.simpleDDGSearch(query)
 
-            for url in urls:
+            for counter, url in enumerate(urls):
+                if counter > 10: break 
+
                 page = Page(url, 1.0)
                 self.frontier.addPage(page)
             
@@ -75,10 +88,12 @@ class Crawler:
         urls = []
 
         for result in soup.select('.result__body'):
-            title = result.select_one('.result__a').text
+            
+            # title = result.select_one('.result__a').text
+            
             try:
                 url = result.select_one('.result__snippet')['href'].replace('//', '')
-                url = self.parseUrl(url)
+                url = Util.parseUrl(url)
                 urls.append(url)
             except: 
                 url = None
@@ -130,12 +145,5 @@ class Crawler:
         
         return proxy
 
-    def parseUrl(self, url):
-        decoded = unquote(url)
-        
-        find = re.findall("http[^&]+", decoded)
-        if len(find) > 0:
-            return find[0]
-        
-        return decoded
+    
 
