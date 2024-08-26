@@ -80,13 +80,9 @@ class Crawler:
                 url = result.select_one('.result__snippet')['href'].replace('//', '')
                 url = self.parseUrl(url)
                 urls.append(url)
-                print(url)
             except: 
                 url = None
             
-            #snippet = result.select_one('.result__snippet').text
-            #print(f"{title}\n{url}\n{snippet}\n")
-        
         return urls
 
     def google_search(self, query):
