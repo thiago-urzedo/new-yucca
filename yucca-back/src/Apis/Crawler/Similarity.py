@@ -1,10 +1,15 @@
-from sklearn.metrics.pairwise import cosine_similarity
+import numpy as np
 from sklearn.cluster import KMeans
 from sklearn.cluster import Birch
-import requests
-from bs4 import BeautifulSoup
+from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.feature_extraction.text import TfidfVectorizer
+from ...Utils.util import Util
 
 from .Frontier import Page
+
+# Similarities
+# https://stackoverflow.com/questions/8897593/how-to-compute-the-similarity-between-two-text-documents
+# https://stackoverflow.com/questions/15173225/calculate-cosine-similarity-given-2-sentence-strings
 
 class Similarity:
 
@@ -26,16 +31,26 @@ class Similarity:
         else:
             raise Exception('Invalid similarity method')
 
-    def calcCossineSimilarity(self, pages: list[Page], genre: list, content):
-
-        headers = {
-            'user-agent': "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19582"
-        }
+    def calcCossineSimilarity(self, pages: list[Page], genre: list, content: list):
 
         for page in pages:
+            
+            # vector = Util.textToVector(page.content)
+            vector2 = self.dfIdf2(page.content)
+            arr = np.array(genre)
+            vector3 = self.dfIdf(arr)
             print(page.url)
-            result = requests.get(page.url, headers=headers)
+            # print(vector)
+            # print()
+            print(cosine_similarity(vector2.toarray(), vector3.toarray()))
 
-            print()
-            print(result)
-            print()
+    def dfIdf(self, text):
+        vect = TfidfVectorizer()                                                                                                                                                                                                   
+        tfidf = vect.fit_transform(text)
+        return tfidf
+    
+    def dfIdf2(self, text: str):
+        vect = TfidfVectorizer()                                                                                                                                                                                                   
+        tfidf = vect.fit_transform([text])
+        return tfidf
+    

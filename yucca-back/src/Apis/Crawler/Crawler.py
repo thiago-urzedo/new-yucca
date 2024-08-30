@@ -48,17 +48,15 @@ class Crawler:
         if self.similarity != 0:
             return
         
-        print("aqui")
-
         similarity = Similarity()
         similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic)
 
-        print("aqui2")
-    
     def addSeedUrls(self, urls):
         for url in urls:
-            page = Page(url, 1.0)
-            self.frontier.addPage(page)
+            content = Util.getPageContent(url)
+            if content:
+                page = Page(url, 1.0, content)
+                self.frontier.addPage(page)
     
     def generateSeedPages(self, contents, genres):
         if len(contents) > 0 and len(genres) > 0:
@@ -69,8 +67,10 @@ class Crawler:
             for counter, url in enumerate(urls):
                 if counter > 10: break 
 
-                page = Page(url, 1.0)
-                self.frontier.addPage(page)
+                content = Util.getPageContent(url)
+                if content:
+                    page = Page(url, 1.0, content)
+                    self.frontier.addPage(page)
             
             return urls
 

@@ -1,15 +1,22 @@
 
 class Page: 
 
-    def __init__(self, url: str, score: float) -> None:
+    def __init__(self, url: str, score: float = 0.0, content = "") -> None:
         self.url = url
         self.score = score
+        self.content = content
 
     def getScore(self):
         return self.score
 
     def setScore(self, score: float):
         self.score = score
+
+    def getContent(self):
+        return self.content
+    
+    def setContent(self, content):
+        self.content = content
 
 class Frontier:
     

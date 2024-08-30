@@ -1,8 +1,18 @@
 import re
 from flask import Request
 from urllib.parse import unquote
+from collections import Counter
+import requests
+from bs4 import BeautifulSoup
 
 class Util:
+
+    @staticmethod
+    def getDefaultHeaders():
+        return {
+            'user-agent': "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19582"
+        }
+
     @staticmethod
     def get_visitor_ip(request: Request) -> str:
         if request.environ.get('HTTP_X_FORWARDED_FOR') is None:
@@ -19,3 +29,32 @@ class Util:
             return find[0]
         
         return decoded
+    
+    @staticmethod
+    def textToVector(text):
+        word = re.compile(r"\w+")
+        words = word.findall(text)
+        return Counter(words)
+    
+    @staticmethod
+    def getPageContent(url):
+        response = requests.get(url, headers=Util.getDefaultHeaders())
+        if response.status_code != 200: return None
+
+        html_content = response.text
+        soup = BeautifulSoup(html_content, 'html.parser')
+
+        # Encontrar e remover o header
+        header_element = soup.find('header')
+        if header_element:
+            header_element.decompose()
+
+        # Encontrar e remover o footer
+        footer_element = soup.find('footer')
+        if footer_element:
+            footer_element.decompose()
+        
+        text = soup.get_text()
+        text = "".join([s for s in text.strip().splitlines(True) if s.strip()])
+
+        return text
