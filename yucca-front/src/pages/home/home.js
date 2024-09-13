@@ -166,23 +166,6 @@ export default function Home() {
             <InputsContainer>
                 <SelectContainer>
                     <SelectLabel>
-                        <label>Especificar termos de conteúdo</label>
-                        <BootstrapTooltip title={contentInfo} placement="top" arrow>
-                            <FontAwesomeIcon icon={faCircleInfo} />
-                        </BootstrapTooltip>
-                    </SelectLabel>
-                    <Creatable 
-                        options={contentOptions} 
-                        isMulti={true}
-                        closeMenuOnSelect={false}
-                        components={animatedComponents}
-                        value={contentValue}
-                        onChange={setContentValue}
-                        placeholder="Digite ou selecione um novo termo"
-                    />
-                </SelectContainer>
-                <SelectContainer>
-                    <SelectLabel>
                         <label>Especificar termos de gênero</label>
                         <BootstrapTooltip title={genreInfo} placement="top" arrow>
                             <FontAwesomeIcon icon={faCircleInfo} />
@@ -195,6 +178,23 @@ export default function Home() {
                         components={animatedComponents}
                         value={genreValue}
                         onChange={setGenreValue}
+                        placeholder="Digite ou selecione um novo termo"
+                    />
+                </SelectContainer>
+                <SelectContainer>
+                    <SelectLabel>
+                        <label>Especificar termos de conteúdo</label>
+                        <BootstrapTooltip title={contentInfo} placement="top" arrow>
+                            <FontAwesomeIcon icon={faCircleInfo} />
+                        </BootstrapTooltip>
+                    </SelectLabel>
+                    <Creatable 
+                        options={contentOptions} 
+                        isMulti={true}
+                        closeMenuOnSelect={false}
+                        components={animatedComponents}
+                        value={contentValue}
+                        onChange={setContentValue}
                         placeholder="Digite ou selecione um novo termo"
                     />
                 </SelectContainer>

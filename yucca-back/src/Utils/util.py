@@ -31,10 +31,10 @@ class Util:
         return decoded
     
     @staticmethod
-    def textToVector(text):
-        word = re.compile(r"\w+")
-        words = word.findall(text)
-        return Counter(words)
+    def getStopwords():
+        with open("stopwords_my.txt", encoding='utf-8') as stop_fil:
+            stopwords = set( stop_fil.read().lower().split("\n") )
+        return list(stopwords)
     
     @staticmethod
     def getPageContent(url):
@@ -57,4 +57,4 @@ class Util:
         text = soup.get_text()
         text = "".join([s for s in text.strip().splitlines(True) if s.strip()])
 
-        return text
+        return [html_content, text]

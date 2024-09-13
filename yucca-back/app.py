@@ -1,8 +1,6 @@
-import os
-
 # App Initialization
 from . import create_app # from __init__ file
-app = create_app(os.getenv("CONFIG_MODE")) 
+app = create_app() 
 
 # ----------------------------------------------- #
 

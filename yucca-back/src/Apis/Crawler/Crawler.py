@@ -14,7 +14,7 @@ class Crawler:
             self,
             genre_terms,
             content_terms,
-            custom_similarity = 0,
+            custom_similarity = 0.0,
             max_seed_pages = 100, 
             max_visited_pages = 5, 
             genre_weight = 0.7, 
@@ -45,17 +45,17 @@ class Crawler:
         return collection
     
     def calcSimilrityThreshold(self):
-        if self.similarity != 0:
+        if self.similarity != 0.0:
             return
         
         similarity = Similarity()
-        similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic)
+        self.similarity = similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic)
 
     def addSeedUrls(self, urls):
         for url in urls:
-            content = Util.getPageContent(url)
-            if content:
-                page = Page(url, 1.0, content)
+            result = Util.getPageContent(url)
+            if result:
+                page = Page(url, 1.0, result[1], result[0])
                 self.frontier.addPage(page)
     
     def generateSeedPages(self, contents, genres):
@@ -67,9 +67,9 @@ class Crawler:
             for counter, url in enumerate(urls):
                 if counter > 10: break 
 
-                content = Util.getPageContent(url)
-                if content:
-                    page = Page(url, 1.0, content)
+                result = Util.getPageContent(url)
+                if result:
+                    page = Page(url, 1.0, result[1], result[0])
                     self.frontier.addPage(page)
             
             return urls

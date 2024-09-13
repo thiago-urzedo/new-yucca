@@ -1,10 +1,11 @@
 
 class Page: 
 
-    def __init__(self, url: str, score: float = 0.0, content = "") -> None:
+    def __init__(self, url: str, score: float = 0.0, content = "", html = "") -> None:
         self.url = url
         self.score = score
         self.content = content
+        self.html = html
 
     def getScore(self):
         return self.score
@@ -27,14 +28,16 @@ class Frontier:
         return self.pages
     
     def addPage(self, page: Page):
-        self.pages.append(page)
+        pages_copy = self.pages.copy()
+        pages_copy.append(page)
+        self.pages = sorted(pages_copy, key=lambda x: x.getScore())
     
-    def removePage(self, page: Page) -> bool:
-        if page in self.pages:
-            self.pages.remove(page)
-            return True
-
-        return False
+    def removePage(self) -> bool:
+        page = None
+        if not self.isEmpty():
+            page = self.pages.pop(0)
+        
+        return page
     
     def isEmpty(self):
         return len(self.pages) == 0

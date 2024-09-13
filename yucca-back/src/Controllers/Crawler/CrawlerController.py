@@ -69,7 +69,7 @@ class CrawlerController:
 
                 collection = crawler.collect()
                     
-                ret = {
+                result = {
                     "collection": collection,
                     "terms": {
                         "genre": self.genre,
@@ -89,7 +89,7 @@ class CrawlerController:
                     "similarity": crawler.similarity,
                 }
 
-                return ret
+                return result
             else:
                 raise Exception('Incomplete parameters [empty or invalid body]')
             
