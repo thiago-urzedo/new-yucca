@@ -31,6 +31,15 @@ class Util:
         return decoded
     
     @staticmethod
+    def stripUrl(url):
+        pattern = re.compile(r"https?://(www\.)?")
+        pattern2 = re.compile(r"\.com(\.br)?")
+        pattern3 = re.compile(r'[.\/-]')
+        stripped = pattern.sub('', url).strip().strip('/')
+        stripped = pattern2.sub('', stripped).strip()
+        return pattern3.sub(' ', stripped)
+    
+    @staticmethod
     def getStopwords():
         with open("stopwords_my.txt", encoding='utf-8') as stop_fil:
             stopwords = set( stop_fil.read().lower().split("\n") )
@@ -38,23 +47,27 @@ class Util:
     
     @staticmethod
     def getPageContent(url):
-        response = requests.get(url, headers=Util.getDefaultHeaders())
-        if response.status_code != 200: return None
+        try:
+            response = requests.get(url, headers=Util.getDefaultHeaders())
+            if response.status_code != 200: return None
 
-        html_content = response.text
-        soup = BeautifulSoup(html_content, 'html.parser')
+            html_content = response.text
+            soup = BeautifulSoup(html_content, 'html.parser')
 
-        # Encontrar e remover o header
-        header_element = soup.find('header')
-        if header_element:
-            header_element.decompose()
+            # Encontrar e remover o header
+            header_element = soup.find('header')
+            if header_element:
+                header_element.decompose()
 
-        # Encontrar e remover o footer
-        footer_element = soup.find('footer')
-        if footer_element:
-            footer_element.decompose()
-        
-        text = soup.get_text()
-        text = "".join([s for s in text.strip().splitlines(True) if s.strip()])
+            # Encontrar e remover o footer
+            footer_element = soup.find('footer')
+            if footer_element:
+                footer_element.decompose()
+            
+            text = soup.get_text()
+            text = "".join([s for s in text.strip().splitlines(True) if s.strip()])
 
-        return [html_content, text]
+            return [html_content, text]
+        except Exception as e:
+            print(e)
+            return None

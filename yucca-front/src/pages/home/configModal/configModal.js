@@ -43,7 +43,7 @@ export default function ConfigModal( { openModal = false, setOpenModal } ) {
 
     const restoreDefault = () => {
         const auxConfig = {
-            maxSeedPages: 100,
+            maxSeedPages: 10,
             maxVisitedPages: 100,
             genreWeight: 0.7,
             contentWeight: 0.3,

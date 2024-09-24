@@ -1,14 +1,14 @@
+import warnings
 from sklearn.cluster import KMeans, Birch
 from sklearn.metrics import silhouette_score
 from sklearn.feature_extraction.text import TfidfVectorizer
 from ...Utils.util import Util
-
-from .Frontier import Page
+from .Yucca import Page
 
 class Similarity:
 
     def __init__(self):
-        return
+        warnings.filterwarnings("ignore", category=UserWarning)
     
     def calcSimilatiry(self, pages: list[Page], genre: list, content: list, method: str):
 
@@ -17,7 +17,7 @@ class Similarity:
             
             if method == 'kmeans':
                 kmeans = KMeans(n_clusters=2).fit(similarities)
-                similarity = (kmeans.cluster_centers_[0][0] + kmeans.cluster_centers_[1][0]) / 2
+                similarity = kmeans.cluster_centers_[0][0] if kmeans.cluster_centers_[0][0] < kmeans.cluster_centers_[1][0] else kmeans.cluster_centers_[1][0]
             elif method == 'silhouette':
                 kmeans = KMeans(n_clusters=2)
                 similarity = silhouette_score(similarities, kmeans.fit_predict(similarities))
@@ -42,18 +42,22 @@ class Similarity:
 
         similarities = []
         for page in pages:
-            corpus1 = [page.content] + genre
-            corpus2 = [page.content] + content
-
-            m1 = self.calcSimMatrix(corpus1)
-            m2 = self.calcSimMatrix(corpus2)
-
-            genreSim = self.calcLineSimilarity(m1[0])
-            contentSim = self.calcLineSimilarity(m2[0])
-            
-            similarities.append([(genreSim + contentSim) / 2])
+            sim = self.cossineSimilarity(page, genre, content, 0.5, 0.5)
+            similarities.append([sim])
         
         return similarities
+    
+    def cossineSimilarity(self, page: Page, genre: list, content: list, genreWeight: float, contentWeight: float):
+        corpus1 = [page.getContent()] + genre
+        corpus2 = [page.getContent()] + content
+
+        m1 = self.calcSimMatrix(corpus1)
+        m2 = self.calcSimMatrix(corpus2)
+
+        genreSim = self.calcLineSimilarity(m1[0])
+        contentSim = self.calcLineSimilarity(m2[0])
+
+        return (genreSim * genreWeight) + (contentSim * contentWeight)
 
     def calcSimMatrix(self, corpus):
         vect = TfidfVectorizer(min_df=1, stop_words=Util.getStopwords())                                                                                                                                                                                                   
@@ -72,3 +76,30 @@ class Similarity:
         
         return sim / (length - 1)
     
+    def calcUrlSimilarity(self, page: Page, genre: list, content: list):
+        return self.calcGenericTextSim(Util.stripUrl(page.getUrl()), genre, content)
+    
+    def linkContextSimilarity(self, anchorText: str, title: str, url: str, genre: list, content: list):
+        anchorTextSim = self.calcGenericTextSim(anchorText, genre, content)
+        urlSim = self.calcGenericTextSim(url, genre, content)
+
+        if title:
+            titleSim = self.calcGenericTextSim(title, genre, content)
+
+            # Métrica que resultou em melhores resultados, segundo o artigo
+            return ((1 * anchorTextSim) + (2 * titleSim) + (0 * urlSim)) / ( 1 + 2 + 0 )
+        else:
+            # Usando média simples quando não existe título no link
+            return (anchorTextSim + urlSim) / 2
+
+    def calcGenericTextSim(self, text: str, genre: list, content: list):
+        corpus1 = [text] + genre
+        corpus2 = [text] + content
+        
+        m1 = self.calcSimMatrix(corpus1)
+        m2 = self.calcSimMatrix(corpus2)
+
+        genreSim = self.calcLineSimilarity(m1[0])
+        contentSim = self.calcLineSimilarity(m2[0])
+
+        return (genreSim + contentSim) / 2

@@ -13,7 +13,7 @@ export const useConfigStore = create((set) => {
                 genero: []
             },
             crawler: {
-                maxSeedPages: 100,
+                maxSeedPages: 10,
                 maxVisitedPages: 100,
                 genreWeight: 0.7,
                 contentWeight: 0.3,

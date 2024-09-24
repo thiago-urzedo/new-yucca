@@ -1,6 +1,5 @@
 import json
 import time
-import os
 from ...Apis.Crawler.Crawler import Crawler
 from ...Apis.CreateTerms.architecture import createTempDir
 from ...Apis.CreateTerms.architecture import createZipFile
@@ -34,7 +33,7 @@ class CrawlerController:
                 if 'customSimilarity' in json_data:
                     self.custom_similarity = json_data['customSimilarity']
                 else:
-                    self.custom_similarity = None
+                    self.custom_similarity = 0.0
 
                 if 'config' in json_data:
                     self.max_seed_pages = json_data['config']['maxSeedPages']
@@ -67,7 +66,11 @@ class CrawlerController:
                 if self.seed_urls:
                     crawler.addSeedUrls(self.seed_urls)
 
-                collection = crawler.collect()
+                pages = crawler.collect()
+                
+                collection = []
+                for page in pages:
+                    collection.append(page.getUrl())
                     
                 result = {
                     "collection": collection,

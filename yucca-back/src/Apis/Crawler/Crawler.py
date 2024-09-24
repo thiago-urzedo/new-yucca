@@ -1,10 +1,11 @@
 from random import randrange
 from duckduckgo_search import DDGS
 import yagooglesearch
-import time, requests
+import time, requests, re
 from bs4 import BeautifulSoup
-from .Frontier import Frontier
-from .Frontier import Page
+from .Yucca import Page
+from .Yucca import Frontier
+from .Yucca import Repository
 from .Similarity import Similarity
 from ...Utils.util import Util
 
@@ -15,8 +16,8 @@ class Crawler:
             genre_terms,
             content_terms,
             custom_similarity = 0.0,
-            max_seed_pages = 100, 
-            max_visited_pages = 5, 
+            max_seed_pages = 10, 
+            max_visited_pages = 100, 
             genre_weight = 0.7, 
             content_weight = 0.3, 
             url_weight = 0.5, 
@@ -30,26 +31,147 @@ class Crawler:
         self.similarity = custom_similarity
         self.max_seed_pages = max_seed_pages
         self.max_visited_pages = max_visited_pages
-        self.genre_weight = genre_weight
-        self.content_weight = content_weight
-        self.url_weight = url_weight
-        self.genre_content_weight = genre_content_weight
+        
+        if (genre_weight + content_weight) > 1:
+            self.genre_weight = genre_weight / (genre_weight + content_weight)
+            self.content_weight = content_weight / (genre_weight + content_weight)
+        else:
+            self.genre_weight = genre_weight
+            self.content_weight = content_weight
+        
+        if (url_weight + genre_content_weight) > 1:
+            self.url_weight = url_weight / (url_weight + genre_content_weight)
+            self.genre_content_weight = genre_content_weight / (url_weight + genre_content_weight)
+        else:
+            self.url_weight = url_weight
+            self.genre_content_weight = genre_content_weight
+
         self.expand_terms = expand_terms
         self.heuristic = heuristic
         self.use_proxy = useProxy
         self.frontier = Frontier()
+        self.repository = Repository()
 
     def collect(self):
-        collection = self.generateSeedPages(self.genre_terms, self.content_terms)
+        # Gerar as páginas sementes
+        self.generateSeedPages()
+
+        # Calcula o limite de similaridade
         self.calcSimilrityThreshold()
-        return collection
+
+        # Expansão de termos
+        if self.expand_terms:
+            # TODO - Falta implementar a expansão de termos
+            pass
+
+        # Remove páginas do Frontier até o mesmo ficar vazio ou atingir o limite de páginas navegadas
+        pages_visited = 0
+        while not self.frontier.isEmpty() and pages_visited < self.max_visited_pages:
+            page = self.frontier.removePage()
+            if not page: break
+            
+            print("URL: " + str(page.getUrl()))
+            print("Score:" + str(page.getScore()))
+
+            if not page.getHtml():
+                result = Util.getPageContent(page.getUrl())
+                if not result: continue
+
+                page.setHtml(result[0])
+                page.setContent(result[1])
+                pages_visited+=1
+
+            if self.repository.checkIfPageExists(page): 
+                print("Já existe no repositório")
+                continue
+            
+            # Verifica se a página é relevante a partir da conbinação das similaridades dos termos de genero, conteudo e url
+            if self.isPageRelevant(page):
+                # Se for relevante, é adicionada ao repositório
+                self.repository.addPage(page)
+
+                soup = BeautifulSoup(page.getHtml(), 'html.parser')
+                for link in soup.findAll('a'):
+                    print("---------------------------------")
+                    anchorText = self.findAnchorText(str(link))
+                    title = self.findTitle(str(link))
+                    url = self.findUrl(str(link))
+
+                    print("Anchor: ", end='')
+                    print(anchorText)
+                    print("Title: ", end='')
+                    print(title)
+                    print("Url: ", end='')
+                    print(url)
+
+                    linkSim = self.calcLinkContextSimilarity(anchorText, title, url)
+
+                    print("LinkSim: " + str(linkSim))
+
+                    if linkSim >= (self.similarity * 0.75):
+                        print("É relevante")
+                        newPage = Page(url, linkSim)
+                        if not self.frontier.checkIfPageExists(newPage):
+                            self.frontier.addPage(newPage)
+                    else:
+                        print("Não é relevante")
+
+                    print("---------------------------------")
+            print()
+
+        return self.repository.getAllPages()
     
+    def findAnchorText(self, link):
+        pattern = re.compile(r"<a[^>]*>(.*?)</a>")
+        txt = re.findall(pattern, link)
+
+        if len(txt) > 0:
+            return str(txt[0]).strip()
+
+        return ''            
+
+    def findTitle(self, link):
+        pattern = re.compile(r"title=\"([^\"]*)\"")
+        txt = re.findall(pattern, link)
+        
+        if len(txt) > 0:
+            return str(txt[0]).strip()
+        return ''   
+
+    def findUrl(self, link):
+        pattern = re.compile(r"href=\"([^\"]*)\"")
+        txt = re.findall(pattern, link)
+        
+        if len(txt) > 0:
+            return str(txt[0]).strip()
+
+        return ''   
+
+    def isPageRelevant(self, page: Page):
+
+        similarity = Similarity()
+        
+        # Calcula e combina as similaridades de gênero e conteúdo
+        genreContentSim = similarity.cossineSimilarity(page, self.genre_terms, self.content_terms, self.genre_weight, self.content_weight)
+        print("Genre and Content Sim: " + str(genreContentSim))
+        urlSim = similarity.calcUrlSimilarity(page, self.genre_terms, self.content_terms)
+        print("URL sim: " + str(urlSim))
+
+        finalSim = (genreContentSim * self.genre_content_weight) + (urlSim * self.url_weight)
+        print("Relevante ? " + "Sim" if finalSim >= self.similarity else "Não")
+
+        return finalSim >= self.similarity
+    
+    def calcLinkContextSimilarity(self, anchorText: str, title: str, url: str):
+        similarity = Similarity()
+        return similarity.linkContextSimilarity(anchorText, title, url, self.genre_terms, self.content_terms)
+
     def calcSimilrityThreshold(self):
         if self.similarity != 0.0:
             return
         
         similarity = Similarity()
-        self.similarity = similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic)
+        self.similarity = round(similarity.calcSimilatiry(self.frontier.getAllPages(), self.genre_terms, self.content_terms, self.heuristic), 4)
 
     def addSeedUrls(self, urls):
         for url in urls:
@@ -58,14 +180,14 @@ class Crawler:
                 page = Page(url, 1.0, result[1], result[0])
                 self.frontier.addPage(page)
     
-    def generateSeedPages(self, contents, genres):
-        if len(contents) > 0 and len(genres) > 0:
+    def generateSeedPages(self):
+        if len(self.content_terms) > 0 and len(self.genre_terms) > 0:
             # using unionFirst heuristic
-            query = genres[0] + ' ' + contents[0]
+            query = self.genre_terms[0] + ' ' + self.content_terms[0]
             urls = self.simpleDDGSearch(query)
 
-            for counter, url in enumerate(urls):
-                if counter > 10: break 
+            for index, url in enumerate(urls):
+                if len(self.frontier.getAllPages()) >= self.max_seed_pages: break 
 
                 result = Util.getPageContent(url)
                 if result:
