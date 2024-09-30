@@ -7,7 +7,6 @@ const { actions: { setLoading } } = useLoadingStore.getState();
 export const useConfigStore = create((set) => {
     return {
         config: {
-            testData: null,
             newTerms: {
                 conteudo: [],
                 genero: []
@@ -32,20 +31,6 @@ export const useConfigStore = create((set) => {
                         crawler: crawlerConfig
                     }
                 }));
-            },
-            getTestData: async () => {
-                try {
-                    const response = await api.get('/test');
-                    set((state) => ({
-                        ...state, 
-                        config: {
-                            testData: response.data 
-                        }
-                    }));
-                    return response.data;
-                } catch(error) {
-                    console.error(error);
-                }
             },
             postConfigureTerms: async (formData) => {
                 try {

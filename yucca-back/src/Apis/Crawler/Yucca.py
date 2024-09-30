@@ -46,6 +46,9 @@ class BaseContainer():
             if page.getUrl() == newPage.getUrl():
                 return True
         return False
+    
+    def getPageCount(self) -> int:
+        return len(self.pages)
 
 class Frontier(BaseContainer):
     

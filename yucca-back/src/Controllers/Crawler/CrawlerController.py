@@ -1,5 +1,7 @@
 import json
 import time
+import csv
+from openpyxl import Workbook
 from ...Apis.Crawler.Crawler import Crawler
 from ...Apis.CreateTerms.architecture import createTempDir
 from ...Apis.CreateTerms.architecture import createZipFile
@@ -69,8 +71,13 @@ class CrawlerController:
                 pages = crawler.collect()
                 
                 collection = []
-                for page in pages:
-                    collection.append(page.getUrl())
+                for index, page in enumerate(reversed(pages)):
+                    obj = {
+                        "id": index,
+                        "url": page.getUrl(),
+                        "similarity": page.getScore()
+                    }
+                    collection.append(obj)
                     
                 result = {
                     "collection": collection,
@@ -120,15 +127,40 @@ class CrawlerController:
                 temp_dir = createTempDir(self.temp_sufix)
                 
                 txt_file = f"{temp_dir}/collection.txt"
+                xlsx_file = f"{temp_dir}/collection.xlsx"
+                csv_file = f"{temp_dir}/collection.csv"
                 zip_file = f"{temp_dir}/collection.zip"
+
+                workbook = Workbook()
+                sheet = workbook.active
+                sheet.title = "Yucca - Coleção de páginas"
+
+                headers = [
+                    "URL",
+                    "Similaridade",
+                ]
+
+                for col_num, column_title in enumerate(headers, 1):
+                    sheet.cell(row=1, column=col_num, value=column_title)
+
+                for row_num, elem in enumerate(self.collection, 2):
+                    sheet.cell(row=row_num, column=1, value=elem["url"])
+                    sheet.cell(row=row_num, column=2, value=elem["similarity"])
 
                 with open(txt_file, 'w') as f:
                     for line in self.collection:
-                        line = line.strip()  # Remover espaços em branco no início e no final da linha
-                        if line:  # Verifica se a linha não está em branco
+                        line = line['url'].strip()
+                        if line:
                             f.write(str(line) +"\n")
 
-                files_to_zip = [txt_file]
+                workbook.save(xlsx_file)
+
+                with open(csv_file, 'w', newline="") as file_handle:
+                    csv_writer = csv.writer(file_handle)
+                    for row in sheet.iter_rows():
+                        csv_writer.writerow([cell.value for cell in row])
+
+                files_to_zip = [txt_file, xlsx_file, csv_file]
 
                 if not createZipFile(files_to_zip, zip_file):
                     raise Exception('Could not create the collection!')

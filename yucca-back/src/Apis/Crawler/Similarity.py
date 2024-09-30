@@ -80,17 +80,23 @@ class Similarity:
         return self.calcGenericTextSim(Util.stripUrl(page.getUrl()), genre, content)
     
     def linkContextSimilarity(self, anchorText: str, title: str, url: str, genre: list, content: list):
-        anchorTextSim = self.calcGenericTextSim(anchorText, genre, content)
         urlSim = self.calcGenericTextSim(url, genre, content)
 
-        if title:
+        if anchorText and title:
+            anchorTextSim = self.calcGenericTextSim(anchorText, genre, content)
             titleSim = self.calcGenericTextSim(title, genre, content)
-
-            # Métrica que resultou em melhores resultados, segundo o artigo
-            return ((1 * anchorTextSim) + (2 * titleSim) + (0 * urlSim)) / ( 1 + 2 + 0 )
-        else:
-            # Usando média simples quando não existe título no link
-            return (anchorTextSim + urlSim) / 2
+            return ((1 * anchorTextSim) + (4 * titleSim) + (2 * urlSim)) / ( 1 + 4 + 2 )
+        
+        elif anchorText and not title:
+            anchorTextSim = self.calcGenericTextSim(anchorText, genre, content)
+            return ((1 * anchorTextSim) + (2 * urlSim)) / ( 1 + 2 )
+        
+        elif not anchorText and title:
+            titleSim = self.calcGenericTextSim(title, genre, content)
+            return ((2 * titleSim) + (1 * urlSim)) / ( 2 + 1 )
+        
+        else:   
+            return urlSim
 
     def calcGenericTextSim(self, text: str, genre: list, content: list):
         corpus1 = [text] + genre

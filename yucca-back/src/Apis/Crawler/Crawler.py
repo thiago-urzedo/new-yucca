@@ -51,6 +51,7 @@ class Crawler:
         self.use_proxy = useProxy
         self.frontier = Frontier()
         self.repository = Repository()
+        self.discarted_pages = Repository()
 
     def collect(self):
         # Gerar as páginas sementes
@@ -64,8 +65,10 @@ class Crawler:
             # TODO - Falta implementar a expansão de termos
             pass
 
+        # As páginas semente já foram visitadas
+        pages_visited = self.frontier.getPageCount()
+
         # Remove páginas do Frontier até o mesmo ficar vazio ou atingir o limite de páginas navegadas
-        pages_visited = 0
         while not self.frontier.isEmpty() and pages_visited < self.max_visited_pages:
             page = self.frontier.removePage()
             if not page: break
@@ -73,7 +76,12 @@ class Crawler:
             print("URL: " + str(page.getUrl()))
             print("Score:" + str(page.getScore()))
 
+            if self.repository.checkIfPageExists(page): 
+                print("Already in repository!")
+                continue
+
             if not page.getHtml():
+                print("Fetching page content")
                 result = Util.getPageContent(page.getUrl())
                 if not result: continue
 
@@ -81,44 +89,39 @@ class Crawler:
                 page.setContent(result[1])
                 pages_visited+=1
 
-            if self.repository.checkIfPageExists(page): 
-                print("Já existe no repositório")
-                continue
-            
             # Verifica se a página é relevante a partir da conbinação das similaridades dos termos de genero, conteudo e url
-            if self.isPageRelevant(page):
-                # Se for relevante, é adicionada ao repositório
+            print("Checking page relevance")
+            pageSim = self.isPageRelevant(page)
+            if pageSim:
+                # Se for relevante, é adicionada ao repositório com sua similaridade atualizada
+                page.setScore(pageSim)
                 self.repository.addPage(page)
 
+                # São capturados todos os links contidos na página
+                print("Getting all page links")
                 soup = BeautifulSoup(page.getHtml(), 'html.parser')
                 for link in soup.findAll('a'):
-                    print("---------------------------------")
                     anchorText = self.findAnchorText(str(link))
                     title = self.findTitle(str(link))
-                    url = self.findUrl(str(link))
+                    url = self.findUrl(str(link), page.getUrl())
 
-                    print("Anchor: ", end='')
-                    print(anchorText)
-                    print("Title: ", end='')
-                    print(title)
-                    print("Url: ", end='')
-                    print(url)
+                    # Se a página for válida e não existir no frontier, é adicionada ao frontier
+                    newPage = Page(url)
+                    if url and not self.frontier.checkIfPageExists(newPage) and not self.discarted_pages.checkIfPageExists(newPage):
+                        linkSim = self.calcLinkContextSimilarity(anchorText, title, url)
+                        newPage.setScore(linkSim)
+                        self.frontier.addPage(newPage)
+            else:
+                # Se a página não for relevante, é adicionada a um repositório de páginas descartadas
+                # para que se otimize o processo de captura
+                self.discarted_pages.addPage(page)
 
-                    linkSim = self.calcLinkContextSimilarity(anchorText, title, url)
+            print("Page count: " + str(pages_visited))
+            print("---------------------------------")
 
-                    print("LinkSim: " + str(linkSim))
-
-                    if linkSim >= (self.similarity * 0.75):
-                        print("É relevante")
-                        newPage = Page(url, linkSim)
-                        if not self.frontier.checkIfPageExists(newPage):
-                            self.frontier.addPage(newPage)
-                    else:
-                        print("Não é relevante")
-
-                    print("---------------------------------")
-            print()
-
+        print()
+        print("Limite de similaridade: " + str(self.similarity))
+        print("Páginas relevantes: " + str(self.repository.getPageCount()))
         return self.repository.getAllPages()
     
     def findAnchorText(self, link):
@@ -138,12 +141,17 @@ class Crawler:
             return str(txt[0]).strip()
         return ''   
 
-    def findUrl(self, link):
+    def findUrl(self, link, parentUrl):
         pattern = re.compile(r"href=\"([^\"]*)\"")
         txt = re.findall(pattern, link)
         
         if len(txt) > 0:
-            return str(txt[0]).strip()
+            url = str(txt[0]).strip()
+            url = re.sub(r'#[^$]*', '', url)
+            if url.startswith("http") or url.startswith("www"):
+                return url
+            elif not Util.isSamePage(url, parentUrl):
+                return parentUrl + url
 
         return ''   
 
@@ -153,14 +161,14 @@ class Crawler:
         
         # Calcula e combina as similaridades de gênero e conteúdo
         genreContentSim = similarity.cossineSimilarity(page, self.genre_terms, self.content_terms, self.genre_weight, self.content_weight)
-        print("Genre and Content Sim: " + str(genreContentSim))
         urlSim = similarity.calcUrlSimilarity(page, self.genre_terms, self.content_terms)
-        print("URL sim: " + str(urlSim))
 
         finalSim = (genreContentSim * self.genre_content_weight) + (urlSim * self.url_weight)
-        print("Relevante ? " + "Sim" if finalSim >= self.similarity else "Não")
 
-        return finalSim >= self.similarity
+        if finalSim >= self.similarity:
+            return  round(finalSim, 4)
+        
+        return None
     
     def calcLinkContextSimilarity(self, anchorText: str, title: str, url: str):
         similarity = Similarity()

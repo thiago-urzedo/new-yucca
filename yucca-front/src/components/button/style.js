@@ -83,8 +83,8 @@ const buttonTypeStyles = {
       background-color: ${theme.colors.neutralLight};  
     }
     &:focus {
-      background-color: ${theme.colors.brand_primary_lightest}; 
-      border: 2px solid ${theme.colors.brand_primary_darkest}; 
+      background-color: ${theme.colors.neutral_medium}; 
+      border: 2px solid ${theme.colors.brand_primary_dark}; 
     }
     ${props.disabled && css`
       background-color: transparent; 
@@ -156,4 +156,26 @@ export const StyledButton = styled.button`
 
     ${(props) => sizeStyles.medium};
     ${(props) => buttonTypeStyles.primary};
+`;
+
+export const StyledButtonSecondary = styled.button`    
+    
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+
+    ${(props) => sizeStyles.medium};
+    ${(props) => buttonTypeStyles.secondary};
+`;
+
+export const StyledButtonGhost = styled.button`    
+    
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+
+    ${(props) => sizeStyles.medium};
+    ${(props) => buttonTypeStyles.ghost};
 `;

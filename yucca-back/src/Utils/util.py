@@ -48,7 +48,10 @@ class Util:
     @staticmethod
     def getPageContent(url):
         try:
-            response = requests.get(url, headers=Util.getDefaultHeaders())
+            if Util.isSocialMedia(url):
+                return None
+                
+            response = requests.get(url, headers=Util.getDefaultHeaders(), timeout=5)
             if response.status_code != 200: return None
 
             html_content = response.text
@@ -71,3 +74,21 @@ class Util:
         except Exception as e:
             print(e)
             return None
+    
+    @staticmethod
+    def isSamePage(url: str, parentUrl: str) -> bool:
+        cleanUrl = re.sub('[^A-Za-z0-9]+', '', url)
+        cleanParentUrl = re.sub('[^A-Za-z0-9]+', '', parentUrl)
+        return cleanUrl in cleanParentUrl
+    
+    @staticmethod
+    def isSocialMedia(url: str) -> bool:
+        socialMedias = [
+            'https://twitter.com',
+            'https://x.com',
+        ]
+        
+        for sm in socialMedias:
+            if url.startswith(sm):
+                return True
+        return False
