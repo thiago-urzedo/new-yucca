@@ -167,13 +167,13 @@ export default function ConfigModal( { openModal = false, setOpenModal } ) {
                         />
                     </div>
                 </InputsGroup>
-                <InputsGroup style={{gap: '0.5rem', alignItems: 'center'}} >
+                {/* <InputsGroup style={{gap: '0.5rem', alignItems: 'center'}} >
                     <Checkbox 
                         label="Expansão de Termos"
                         onChange={() => { setExpandTerms(!expandTerms) }}
                         checked={expandTerms}
                     />
-                </InputsGroup>
+                </InputsGroup> */}
                 <Divider />
                 <ButtonGroup>
                     <Button text="Restaurar valores padrão" onClick={restoreDefault}/>

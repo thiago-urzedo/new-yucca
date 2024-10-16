@@ -33,7 +33,7 @@ export const HeaderContainer = styled.div`
 export const CustomTableContainer = styled.div`
     overflow-x: hidden;
     overflow-y: auto;
-    max-height: 37rem;
+    max-height: 35rem;
 `
 
 export const BackButton = styled.div`

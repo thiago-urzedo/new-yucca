@@ -96,13 +96,8 @@ export default function Home() {
         const files = Array.from(event.target.files);
         event.target.value = '';
 
-        if (files.length > 4) {
-            setSelectedFiles([]);
-            setShowAlert(true);
-        } else {
-            setSelectedFiles(files);
-            setShowAlert(false);
-        }
+        setSelectedFiles(files);
+        setShowAlert(false);
     }
 
     const clearForm = () => {
@@ -225,7 +220,7 @@ export default function Home() {
                             }
                             <div className='info'>
                                 <span className='info-title'>Tipo de entrada: </span>
-                                <p>*Máximo de 4 URLs / PDFs</p>
+                                <p>*Máximo sugerido: 10 URLs / PDFs</p>
                             </div>
                             <div className='radio-group'>
                                 <Radio label="URL" value="URL" name="radio-options" onChange={(e) => setUploadType(e.target.value)} checked={uploadType === "URL"} />
@@ -257,9 +252,8 @@ export default function Home() {
                                             value={newTermUrl} 
                                             onChange={(e) => setNewTermUrl(e.target.value)} 
                                             onKeyDown={(e) => handleKeyDown(e, "terms")}
-                                            disabled={termUrls.length >= 4}
                                         />
-                                        <Icon disabled={termUrls.length >= 4}>
+                                        <Icon>
                                             <FontAwesomeIcon icon={faPlusCircle} onClick={() => addUrl("terms")} />
                                         </Icon>
                                     </div>

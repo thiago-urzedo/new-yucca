@@ -28,7 +28,12 @@ class Crawler:
         
         self.genre_terms = genre_terms
         self.content_terms = content_terms
-        self.similarity = custom_similarity
+
+        if custom_similarity < 0 or custom_similarity > 1:
+            self.similarity = 0.0
+        else:
+            self.similarity = custom_similarity
+
         self.max_seed_pages = max_seed_pages
         self.max_visited_pages = max_visited_pages
         
@@ -53,10 +58,14 @@ class Crawler:
         self.repository = Repository()
         self.discarted_pages = Repository()
 
+        self.ddg_params = None
+
     def collect(self):
         # Gerar as páginas sementes
+        print("Generating seed pages")
         self.generateSeedPages()
 
+        print("Calculating similarity threshold")
         # Calcula o limite de similaridade
         self.calcSimilrityThreshold()
 
@@ -150,8 +159,11 @@ class Crawler:
             url = re.sub(r'#[^$]*', '', url)
             if url.startswith("http") or url.startswith("www"):
                 return url
-            elif not Util.isSamePage(url, parentUrl):
-                return parentUrl + url
+            else:
+                baseUrl = Util.getBaseUrl(parentUrl)
+                if baseUrl:
+                    return baseUrl + url
+                return baseUrl
 
         return ''   
 
@@ -190,36 +202,38 @@ class Crawler:
     
     def generateSeedPages(self):
         if len(self.content_terms) > 0 and len(self.genre_terms) > 0:
-            # using unionFirst heuristic
-            query = self.genre_terms[0] + ' ' + self.content_terms[0]
-            urls = self.simpleDDGSearch(query)
+            totalPages = 0
+            while self.frontier.getPageCount() < self.max_seed_pages and totalPages < self.max_seed_pages:
+                # using unionFirst heuristic
+                query = self.genre_terms[0] + ' ' + self.content_terms[0]
+                urls = self.simpleDDGSearch(query)
 
-            for index, url in enumerate(urls):
-                if len(self.frontier.getAllPages()) >= self.max_seed_pages: break 
+                for index, url in enumerate(urls):
+                    if self.frontier.getPageCount() >= self.max_seed_pages: break 
 
-                result = Util.getPageContent(url)
-                if result:
-                    page = Page(url, 1.0, result[1], result[0])
-                    self.frontier.addPage(page)
-            
-            return urls
+                    result = Util.getPageContent(url)
+                    if result:
+                        page = Page(url, 1.0, result[1], result[0])
+                        self.frontier.addPage(page)
+                
+                totalPages += 30
 
     def simpleDDGSearch(self, query):
-        headers = {
-            'User-agent': "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.102 Safari/537.36 Edge/18.19582"
-        }
+        headers = Util.getDefaultHeaders()
         params = {
             "q": query,
         }
 
+        if self.ddg_params:
+            params.update(self.ddg_params)
+
         html = requests.get('https://html.duckduckgo.com/html', headers=headers, params=params)
+        self.ddg_params = Util.getDDGParams(html.text)
         soup = BeautifulSoup(html.text, 'lxml')
 
         urls = []
 
         for result in soup.select('.result__body'):
-            
-            # title = result.select_one('.result__a').text
             
             try:
                 url = result.select_one('.result__snippet')['href'].replace('//', '')
