@@ -6,20 +6,20 @@ import Collections from "../pages/collections/collections";
 export const appRouter = createBrowserRouter([
     {
         path: "*",
-        element: <Navigate to={"/"} />
+        element: <Navigate to="/" />
     },
     {
-        path: "/", 
-        element: <Home /> 
+        path: "/",
+        element: <Home />
     },
     {
         path: "/collections",
         element: <DefaultPageOutlet />,
         children: [
             {
-                path: "", 
-                element: <Collections /> 
+                path: "",
+                element: <Collections />
             },
         ]
     },
-])
+]);

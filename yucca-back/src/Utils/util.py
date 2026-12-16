@@ -1,7 +1,6 @@
 from email.mime import base
 import re
 from flask import Request
-from urllib.parse import unquote
 from collections import Counter
 import requests
 from bs4 import BeautifulSoup
@@ -21,16 +20,6 @@ class Util:
         else:
             return request.environ['HTTP_X_FORWARDED_FOR']
         
-    @staticmethod
-    def parseUrl(url):
-        decoded = unquote(url)
-        
-        find = re.findall("http[^&]+", decoded)
-        if len(find) > 0:
-            return find[0]
-        
-        return decoded
-    
     @staticmethod
     def stripUrl(url):
         pattern = re.compile(r"https?://(www\.)?")
@@ -76,39 +65,6 @@ class Util:
             print(e)
             return None
     
-    @staticmethod
-    def getDDGParams(html: str):
-        try:
-            s_pattern = re.compile(r"name=\"s\"\s*value=\"([^\"]*)\"")
-            nextParams_parrent = re.compile(r"name=\"nextParams\"\s*value=\"([^\"]*)\"")
-            v_pattern = re.compile(r"name=\"v\"\s*value=\"([^\"]*)\"")
-            o_pattern = re.compile(r"name=\"o\"\s*value=\"([^\"]*)\"")
-            dc_pattern = re.compile(r"name=\"dc\"\s*value=\"([^\"]*)\"")
-            api_pattern = re.compile(r"name=\"api\"\s*value=\"([^\"]*)\"")
-            vqd_pattern = re.compile(r"name=\"vqd\"\s*value=\"([^\"]*)\"")
-            
-            s = re.findall(s_pattern, html)
-            nextParams = re.findall(nextParams_parrent, html)
-            v = re.findall(v_pattern, html)
-            o = re.findall(o_pattern, html)
-            dc = re.findall(dc_pattern, html)
-            api = re.findall(api_pattern, html)
-            vqd = re.findall(vqd_pattern, html)
-
-            return {
-                's': s[len(s)-1],
-                'nextParams': nextParams[len(nextParams)-1],
-                'v': v[len(v)-1],
-                'o': o[len(o)-1],
-                'dc': dc[len(dc)-1],
-                'api': api[len(api)-1],
-                'vqd': vqd[len(vqd)-1],
-            }
-        except Exception as e:
-            print(e)
-            return None
-
-
     @staticmethod
     def isSamePage(url: str, parentUrl: str) -> bool:
         cleanUrl = re.sub('[^A-Za-z0-9]+', '', url)

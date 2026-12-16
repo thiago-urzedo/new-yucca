@@ -1,6 +1,4 @@
-// eslint-disable-next-line import/no-anonymous-default-export
-
-export default {
+const theme = {
     title: "theme",
     fontSize: {
       micro: "0.625rem",
@@ -212,4 +210,5 @@ export default {
       asideClose: "8rem",
     },
   };
-  
+
+export default theme;

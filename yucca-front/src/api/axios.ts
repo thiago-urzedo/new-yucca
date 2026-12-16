@@ -5,33 +5,31 @@ export const api = axios.create({
     baseURL: `${process.env.REACT_APP_BASE_URL}`
 })
 
-const {actions: { setLoading }} = useLoadingStore.getState();
+const { actions: { setLoading } } = useLoadingStore.getState();
 let numberOfRequestsInQueue = 0;
 
-// Request interceptor
 api.interceptors.request.use((config) => {
     setLoading(true);
     numberOfRequestsInQueue += 1;
-    
+
     return config;
-}, function (error) {
+}, (error) => {
     return Promise.reject(error);
 });
 
-// Response interceptor
-api.interceptors.response.use(function (response) {
-    numberOfRequestsInQueue -= 1
-    
-    if(numberOfRequestsInQueue === 0){
-        setLoading(false)
+api.interceptors.response.use((response) => {
+    numberOfRequestsInQueue -= 1;
+
+    if (numberOfRequestsInQueue === 0) {
+        setLoading(false);
     }
-    
+
     return response;
-}, function (error) {
+}, (error) => {
     setLoading(false);
     numberOfRequestsInQueue -= 1;
 
-    if(numberOfRequestsInQueue === 0){
+    if (numberOfRequestsInQueue === 0) {
         setLoading(false);
     }
 

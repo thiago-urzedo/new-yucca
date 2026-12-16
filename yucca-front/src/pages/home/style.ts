@@ -42,7 +42,7 @@ export const ConfigContainer = styled.div`
     padding: 1rem;
     border: ${theme.borderWidth.thinner} solid ${theme.colors.brand_primary_darkest};
     border-radius: ${theme.borderRadius.sm};
-    background-color: ${props => props.disabled ? theme.colors.status_disabled : theme.colors.neutral_lightest};
+    background-color: ${theme.colors.neutral_lightest};
 
     .info {
         display: flex;
@@ -56,10 +56,6 @@ export const ConfigContainer = styled.div`
 
     .info-title {
         font-weight: ${theme.fontWeight.medium}
-    }
-
-    .error {
-        margin-bottom: 1rem;
     }
 
     .radio-group {
@@ -181,8 +177,8 @@ export const ConfigContainer = styled.div`
 `;
 
 export const Icon = styled.div`
-    color: ${props => props.disabled ? theme.colors.disabled : theme.colors.brandPrimary};
-    cursor: ${props => !props.disabled ? 'pointer' : 'arrow'};
+    color: ${theme.colors.brandPrimary};
+    cursor: pointer;
     
     & > svg {
         width: 1.125rem;
@@ -190,7 +186,7 @@ export const Icon = styled.div`
     }
 
     &:hover {
-        ${props => !props.disabled ? `color: ${theme.colors.brand_primary_dark};` : ''}
+        color: ${theme.colors.brand_primary_dark};
     }
 `;
 

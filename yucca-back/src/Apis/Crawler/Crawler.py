@@ -1,13 +1,17 @@
 from random import randrange
-from duckduckgo_search import DDGS
+from ddgs import DDGS
 import yagooglesearch
-import time, requests, re
+import re
 from bs4 import BeautifulSoup
 from .Yucca import Page
 from .Yucca import Frontier
 from .Yucca import Repository
 from .Similarity import Similarity
 from ...Utils.util import Util
+
+# Buscadores usados pela biblioteca ddgs para gerar as páginas-semente, em ordem de preferência.
+# O DuckDuckGo foi removido da lista porque passou a bloquear buscas automatizadas.
+SEED_SEARCH_BACKENDS = ("google", "bing")
 
 class Crawler:
 
@@ -57,8 +61,6 @@ class Crawler:
         self.frontier = Frontier()
         self.repository = Repository()
         self.discarted_pages = Repository()
-
-        self.ddg_params = None
 
     def collect(self):
         # Gerar as páginas sementes
@@ -202,47 +204,36 @@ class Crawler:
     
     def generateSeedPages(self):
         if len(self.content_terms) > 0 and len(self.genre_terms) > 0:
-            totalPages = 0
-            while self.frontier.getPageCount() < self.max_seed_pages and totalPages < self.max_seed_pages:
-                # using unionFirst heuristic
-                query = self.genre_terms[0] + ' ' + self.content_terms[0]
-                urls = self.simpleDDGSearch(query)
+            # using unionFirst heuristic
+            query = self.genre_terms[0] + ' ' + self.content_terms[0]
 
-                for index, url in enumerate(urls):
-                    if self.frontier.getPageCount() >= self.max_seed_pages: break 
+            # Busca mais resultados do que o necessário, já que algumas páginas podem falhar ao serem baixadas
+            urls = self.searchSeedUrls(query, self.max_seed_pages * 3)
 
-                    result = Util.getPageContent(url)
-                    if result:
-                        page = Page(url, 1.0, result[1], result[0])
-                        self.frontier.addPage(page)
-                
-                totalPages += 30
+            for url in urls:
+                if self.frontier.getPageCount() >= self.max_seed_pages: break
 
-    def simpleDDGSearch(self, query):
-        headers = Util.getDefaultHeaders()
-        params = {
-            "q": query,
-        }
+                result = Util.getPageContent(url)
+                if result:
+                    page = Page(url, 1.0, result[1], result[0])
+                    self.frontier.addPage(page)
 
-        if self.ddg_params:
-            params.update(self.ddg_params)
-
-        html = requests.get('https://html.duckduckgo.com/html', headers=headers, params=params)
-        self.ddg_params = Util.getDDGParams(html.text)
-        soup = BeautifulSoup(html.text, 'lxml')
-
-        urls = []
-
-        for result in soup.select('.result__body'):
-            
+    def searchSeedUrls(self, query, max_results):
+        # Tenta cada buscador em ordem, até que um deles retorne resultados
+        for backend in SEED_SEARCH_BACKENDS:
             try:
-                url = result.select_one('.result__snippet')['href'].replace('//', '')
-                url = Util.parseUrl(url)
-                urls.append(url)
-            except: 
-                url = None
-            
-        return urls
+                results = DDGS(timeout=20).text(query, region="br-pt", max_results=max_results, backend=backend)
+            except Exception as e:
+                print(f"Seed search failed on {backend}: {e}")
+                continue
+
+            urls = [result["href"] for result in results if result.get("href")]
+            if urls:
+                print(f"Seed search: {len(urls)} URLs found on {backend}")
+                return urls
+
+        print("Seed search: no URLs found")
+        return []
 
     def google_search(self, query):
         
@@ -269,20 +260,6 @@ class Crawler:
 
         return result
     
-    def duckduckgo_serach(self, query):
-        proxy = ""
-        result = []
-
-        if self.use_proxy:
-            proxy = self.get_socks_proxy()
-
-        with DDGS(proxy=proxy, timeout=20) as ddgs:
-            for r in ddgs.text(query, max_results=10, region="br-pt"):
-                result.append(r['href'])
-                time.sleep(1)
-
-        return result
-
     def get_socks_proxy(self) -> str:
         port = randrange(9050, 9150)
         proxy = f"socks5h://127.0.0.1:{port}"
